@@ -7,7 +7,7 @@ export interface FileItem {
 
 export const fetchFiles = async (category: "photo" | "video" | "docs"): Promise<FileItem[]> => {
   try {
-    const response = await fetch(`${API_BASE_URL}/dhrurast/storage/${category}`);
+    const response = await fetch(`${API_BASE_URL}/storage/${category}`);
     if (!response.ok) {
       throw new Error(`Failed to fetch ${category}`);
     }
@@ -35,7 +35,7 @@ export const uploadFile = async (
     formData.append("userId", "123");
     formData.append("category", category);
 
-    const response = await fetch(`${API_BASE_URL}/dhrurast/upload/${category}`, {
+    const response = await fetch(`${API_BASE_URL}/upload/${category}`, {
       method: "POST",
       body: formData,
       headers: {
@@ -43,8 +43,18 @@ export const uploadFile = async (
       },
     });
 
-    const data = await response.json();
-    return data;
+    const responseText = await response.text();
+
+    try {
+      const data = JSON.parse(responseText);
+      if (!response.ok) {
+        throw new Error(data.message || `Upload failed with status ${response.status}`);
+      }
+      return data;
+    } catch (e) {
+      console.error("Non-JSON Response from Server:", responseText);
+      throw new Error(`Server returned an error: ${responseText.substring(0, 50)}...`);
+    }
   } catch (error) {
     console.error("Upload Error:", error);
     throw error;
